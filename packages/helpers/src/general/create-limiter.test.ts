@@ -31,6 +31,21 @@ describe('create-limiter', () => {
     expect(Math.max(...maxObserved)).toBe(2)
   })
 
+  it('reserves the released slot for the waiting task across microtasks', async () => {
+    const limiter = createLimiter(1)
+    const started: number[] = []
+    const run = (id: number) => limiter(() => Promise.resolve(started.push(id)))
+
+    const first = run(1)
+    const second = run(2)
+    // The first task has settled but the queued continuation has not run yet.
+    await Promise.resolve()
+    const third = run(3)
+
+    await Promise.all([first, second, third])
+    expect(started).toEqual([1, 2, 3])
+  })
+
   it('queues additional tasks until a slot is available', async () => {
     const limiter = createLimiter(1)
     const started: Array<number> = []

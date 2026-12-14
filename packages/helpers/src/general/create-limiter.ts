@@ -23,30 +23,24 @@ export function createLimiter(maxConcurrent: number) {
   let activeCount = 0
   const queue = new Queue<() => void>()
 
-  const next = () => {
-    if (queue.isEmpty() || activeCount >= maxConcurrent) {
-      return
-    }
-
-    const resolve = queue.dequeue()
-
-    if (resolve) {
-      resolve()
-    }
-  }
-
   const run = async <T>(fn: () => Promise<T>): Promise<T> => {
     if (activeCount >= maxConcurrent) {
       await new Promise<void>((resolve) => queue.enqueue(resolve))
+    } else {
+      activeCount++
     }
 
-    activeCount++
     try {
       const result = await fn()
       return result
     } finally {
-      activeCount--
-      next()
+      // Transfer the slot directly so a new caller cannot take it before the waiter resumes.
+      const next = queue.dequeue()
+      if (next) {
+        next()
+      } else {
+        activeCount--
+      }
     }
   }
 
