@@ -59,24 +59,16 @@ export const compareVersions = (a: string, b: string): number => {
     if (rightSegment === undefined) {
       return 1
     }
-    const leftNumeric = Number.parseInt(leftSegment, 10)
-    const rightNumeric = Number.parseInt(rightSegment, 10)
-    const leftIsNumeric = !Number.isNaN(leftNumeric) && String(leftNumeric) === leftSegment
-    const rightIsNumeric = !Number.isNaN(rightNumeric) && String(rightNumeric) === rightSegment
+    const leftIsNumeric = /^(?:0|[1-9]\d*)$/.test(leftSegment)
+    const rightIsNumeric = /^(?:0|[1-9]\d*)$/.test(rightSegment)
 
-    if (leftIsNumeric && rightIsNumeric) {
-      const diff = leftNumeric - rightNumeric
-      if (diff !== 0) {
-        return diff
-      }
-      continue
+    // Numeric identifiers always have lower precedence than alphanumeric ones.
+    if (leftIsNumeric !== rightIsNumeric) {
+      return leftIsNumeric ? -1 : 1
     }
-    // Numeric identifiers always have lower precedence than alphanumeric.
-    if (leftIsNumeric) {
-      return -1
-    }
-    if (rightIsNumeric) {
-      return 1
+    // Equal-length digit strings sort lexically, even beyond safe integer precision.
+    if (leftIsNumeric && leftSegment.length !== rightSegment.length) {
+      return leftSegment.length - rightSegment.length
     }
     if (leftSegment < rightSegment) {
       return -1

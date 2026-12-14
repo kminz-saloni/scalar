@@ -36,6 +36,15 @@ describe('compareVersions', () => {
     expect(compareVersions('1.0.0-rc.2', '1.0.0-rc.10')).toBeLessThan(0)
   })
 
+  it('orders numeric pre-release identifiers beyond safe integer precision', () => {
+    expect(compareVersions('1.0.0-rc.9007199254740993', '1.0.0-rc.9007199254740994')).toBeLessThan(0)
+    expect(compareVersions('1.0.0-rc.9007199254740993', '1.0.0-rc.alpha')).toBeLessThan(0)
+  })
+
+  it('treats a hyphen-prefixed identifier as alphanumeric', () => {
+    expect(compareVersions('1.0.0--1', '1.0.0-2')).toBeGreaterThan(0)
+  })
+
   it('preserves hyphens inside the pre-release identifier', () => {
     expect(compareVersions('1.0.0-beta-1', '1.0.0-beta-2')).toBeLessThan(0)
     expect(compareVersions('1.0.0-beta-2', '1.0.0-beta-1')).toBeGreaterThan(0)
